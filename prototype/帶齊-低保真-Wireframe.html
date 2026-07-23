@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>帶齊｜核心 UX Flow 低保真原型</title>
+
+  <!--
+    已確認的原型假設：
+    - 主要角色是活動建立者／領隊。
+    - 案例是三天兩夜山區露營，所有內容皆為 UX 測試資料。
+    - 交付形態是單台 iPhone 可點擊 Flow Demo，外加 review 控制台。
+    - Foundation Models 與 CloudKit 在 HTML 中只模擬狀態，不會呼叫真實服務。
+    - 低保真階段優先驗證資訊、狀態、文案與操作順序，不處理品牌 logo 或正式插畫。
+    - 色彩只使用暖灰、森林綠、琥珀與風險紅，維持「安心陪伴」語氣。
+
+    設計理由：
+    - 建立活動是引導流程；裝載模式是高頻任務；總檢查是高風險決策。
+    - 每屏只有一個主要動作，重要分支使用底部 Sheet。
+    - 已備妥與已裝載使用不同文案與狀態，避免普通 checkbox 語意混淆。
+  -->
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --canvas: #e7e4dc;
+      --paper: #f7f5ef;
+      --ink: #20231f;
+      --muted: #6f736d;
+      --line: #d7d4cc;
+      --green: #315c45;
+      --green-soft: #dfe9e2;
+      --amber: #a66a24;
+      --amber-soft: #f3e7d5;
+      --red: #9b3a32;
+      --red-soft: #f2dfdc;
+      --white: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root { min-height: 100%; width: 100%; }
+    body {
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", sans-serif;
+      line-height: 1.55;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(49, 92, 69, 0.25);
+      outline-offset: 2px;
+    }
+    .studio {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(250px, 320px) minmax(440px, 1fr) minmax(230px, 300px);
+      gap: 30px;
+      align-items: start;
+      padding: 30px;
+    }
+    .studio-panel {
+      position: sticky;
+      top: 30px;
+      background: rgba(247, 245, 239, 0.88);
+      border: 1px solid rgba(32, 35, 31, 0.12);
+      padding: 22px;
+      backdrop-filter: blur(12px);
+    }
+    .studio-kicker {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .studio-title { font-size: 27px; line-height: 1.15; letter-spacing: -0.03em; }
+    .studio-copy { color: var(--muted); font-size: 14px; margin-top: 10px; text-wrap: pretty; }
+    .control-group { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .control-label { display: block; font-size: 12px; font-weight: 750; margin-bottom: 9px; color: var(--muted); }
+    .flow-button, .control-button {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+      margin-bottom: 8px;
+    }
+    .flow-button.active { background: var(--green); color: white; border-color: var(--green); }
+    .control-button.active { background: var(--amber-soft); border-color: #d8b989; }
+    .screen-select {
+      width: 100%; min-height: 44px; padding: 8px 10px;
+      border: 1px solid var(--line); background: var(--white); color: var(--ink);
+    }
+    .phone-stage { display: flex; justify-content: center; align-items: flex-start; min-height: 930px; }
+    .phone-scale { transform-origin: top center; }
+    .review-list { list-style: none; margin-top: 12px; }
+    .review-list li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+    .review-list strong { display: block; color: var(--ink); font-size: 13px; margin-bottom: 2px; }
+    .legend-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; color: var(--muted); }
+    .legend-swatch { width: 13px; height: 13px; border-radius: 3px; flex: none; }
+    .app-screen { min-height: 100%; background: var(--paper); color: var(--ink); }
+    .app-header {
+      position: sticky; top: 0; z-index: 5;
+      display: grid; grid-template-columns: 46px 1fr 46px; align-items: center;
+      min-height: 56px; padding: 0 12px;
+      background: rgba(247, 245, 239, 0.94); border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+    .app-header h1 { font-size: 17px; text-align: center; letter-spacing: -0.01em; }
+    .nav-action {
+      min-width: 44px; min-height: 44px; border: 0; background: transparent;
+      color: var(--green); font-size: 14px; font-weight: 700;
+    }
+    .screen-body { padding: 20px 18px 112px; }
+    .eyebrow { color: var(--green); font-size: 12px; font-weight: 750; letter-spacing: 0.08em; margin-bottom: 7px; }
+    .screen-title { font-size: 28px; line-height: 1.16; letter-spacing: -0.035em; text-wrap: balance; }
+    .screen-lead { margin-top: 10px; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+    .section-label { margin-top: 24px; margin-bottom: 8px; font-size: 13px; font-weight: 750; color: var(--muted); }
+    .plain-section { border-top: 1px solid var(--line); }
+    .option-row, .item-row, .person-row, .decision-row {
+      width: 100%; display: flex; align-items: center; gap: 12px;
+      min-height: 58px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line);
+      background: transparent; color: var(--ink); text-align: left;
+    }
+    .option-row:last-child, .item-row:last-child, .person-row:last-child { border-bottom: 0; }
+    .row-copy { flex: 1; min-width: 0; }
+    .row-title { display: flex; gap: 7px; align-items: center; font-size: 16px; font-weight: 700; }
+    .row-meta { margin-top: 3px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .row-end { flex: none; color: var(--green); font-size: 13px; font-weight: 700; }
+    .choice-mark {
+      width: 22px; height: 22px; border: 1.5px solid #9a9e97; border-radius: 50%; flex: none;
+      display: grid; place-items: center; color: white; font-size: 12px;
+    }
+    .choice-mark.selected { background: var(--green); border-color: var(--green); }
+    .status-pill { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+    .status-green { background: var(--green-soft); color: var(--green); }
+    .status-amber { background: var(--amber-soft); color: #815116; }
+    .status-red { background: var(--red-soft); color: var(--red); }
+    .field { margin-top: 17px; }
+    .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 7px; }
+    .field input, .field select {
+      width: 100%; min-height: 48px; padding: 10px 12px;
+      border: 1px solid #c9c7bf; border-radius: 8px; background: var(--white); color: var(--ink); font-size: 16px;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .info-band { margin-top: 18px; padding: 13px 14px; background: #ebe9e2; font-size: 13px; color: #50544e; }
+    .info-band.amber { background: var(--amber-soft); color: #6e4619; }
+    .info-band.red { background: var(--red-soft); color: #742e28; }
+    .metric-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+    .metric-line span { color: var(--muted); font-size: 14px; }
+    .metric-line strong { font-size: 17px; }
+    .progress-track { height: 7px; background: #dfddd5; margin-top: 12px; overflow: hidden; }
+    .progress-value { height: 100%; background: var(--green); transition: width 220ms ease; }
+    .bottom-actions {
+      position: sticky; bottom: 0; z-index: 5; margin: 24px -18px -112px; padding: 12px 18px 18px;
+      background: rgba(247, 245, 239, 0.96); border-top: 1px solid var(--line); backdrop-filter: blur(10px);
+    }
+    .primary-button, .secondary-button, .danger-button {
+      width: 100%; min-height: 50px; border-radius: 10px; font-size: 16px; font-weight: 750; padding: 11px 14px;
+    }
+    .primary-button { border: 1px solid var(--green); background: var(--green); color: white; }
+    .secondary-button { border: 1px solid #b9b9b1; background: transparent; color: var(--ink); margin-top: 9px; }
+    .danger-button { border: 1px solid var(--red); background: transparent; color: var(--red); margin-top: 9px; }
+    .inline-button { min-height: 36px; padding: 6px 10px; border-radius: 8px; border: 1px solid #b8bab5; background: white; color: var(--ink); font-size: 13px; font-weight: 700; }
+    .inline-button.done { background: var(--green-soft); border-color: #a9c3b1; color: var(--green); }
+    .suggestion-reason { margin-top: 7px; padding-left: 12px; border-left: 2px solid #c7c4ba; color: var(--muted); font-size: 13px; }
+    .loading-orbit { width: 74px; height: 74px; margin: 54px auto 24px; border: 2px solid #d4d2ca; border-top-color: var(--green); border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .center-copy { text-align: center; }
+    .step-list { margin-top: 24px; list-style: none; }
+    .step-list li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+    .sync-banner { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 9px 18px; background: #e8e5de; color: #555951; font-size: 12px; }
+    .sync-banner.offline { background: var(--amber-soft); color: #6e4619; }
+    .item-group { margin-top: 20px; }
+    .item-group-title { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; font-weight: 750; padding-bottom: 6px; border-bottom: 1px solid #bfc0ba; }
+    .critical-bar { width: 4px; align-self: stretch; background: var(--amber); flex: none; }
+    .normal-bar { width: 4px; align-self: stretch; background: #b9bcb6; flex: none; }
+    .item-actions { display: flex; gap: 7px; margin-top: 9px; }
+    .item-actions button { flex: 1; min-height: 38px; border: 1px solid #b9bbb6; background: white; border-radius: 8px; font-size: 13px; font-weight: 700; }
+    .item-actions .load-action { border-color: var(--green); color: var(--green); }
+    .sheet-backdrop { position: absolute; inset: 0; z-index: 60; background: rgba(23, 25, 22, 0.38); display: flex; align-items: flex-end; }
+    .sheet { width: 100%; max-height: 79%; overflow: auto; background: var(--paper); padding: 12px 18px 26px; border-radius: 22px 22px 0 0; box-shadow: 0 -18px 40px rgba(0,0,0,.12); }
+    .sheet-handle { width: 44px; height: 5px; border-radius: 99px; background: #b8bab5; margin: 0 auto 15px; }
+    .sheet-title { font-size: 21px; line-height: 1.2; letter-spacing: -.02em; }
+    .sheet-copy { margin-top: 7px; color: var(--muted); font-size: 14px; }
+    .decision-row { min-height: 52px; font-weight: 700; }
+    .decision-row small { display: block; color: var(--muted); font-weight: 400; margin-top: 2px; }
+    .decision-row.risk { color: var(--red); }
+    .summary-block { margin-top: 18px; padding-top: 14px; border-top: 2px solid var(--ink); }
+    .summary-block h3 { font-size: 14px; margin-bottom: 5px; }
+    .summary-block p { font-size: 13px; color: var(--muted); }
+    .success-mark { width: 70px; height: 70px; margin: 36px auto 20px; border: 2px solid var(--green); border-radius: 50%; display: grid; place-items: center; color: var(--green); font-size: 26px; font-weight: 800; }
+    .screen-note { margin-top: 16px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 1120px) {
+      .studio { grid-template-columns: 250px 1fr; }
+      .studio-panel.right { display: none; }
+    }
+    @media (max-width: 760px) {
+      .studio { display: block; padding: 16px; }
+      .studio-panel { position: static; margin-bottom: 18px; }
+      .phone-stage { justify-content: flex-start; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useEffect, useMemo, useState } = React;
+
+    // Huashu-Design 标准 IosFrame，复制自 assets/ios_frame.jsx，不另写设备外壳。
+    const iosFrameStyles = {
+      wrapper: { display:'inline-block', padding:12, background:'#000', borderRadius:60, boxShadow:'0 0 0 2px #1f2937, 0 20px 60px rgba(0,0,0,0.3)', position:'relative' },
+      screen: { position:'relative', borderRadius:48, overflow:'hidden', background:'#fff' },
+      statusBar: { position:'absolute', top:0, left:0, right:0, height:54, display:'flex', alignItems:'center', justifyContent:'space-between', padding:'0 32px', fontSize:16, fontWeight:600, fontFamily:'-apple-system, "SF Pro Text", sans-serif', zIndex:20, pointerEvents:'none' },
+      dynamicIsland: { position:'absolute', top:12, left:'50%', transform:'translateX(-50%)', width:124, height:36, background:'#000', borderRadius:999, zIndex:30 },
+      statusIcons: { display:'flex', alignItems:'center', gap:6 },
+      signalIcon: { display:'flex', alignItems:'flex-end', gap:2, height:12 },
+      signalBar: { width:3, background:'currentColor', borderRadius:1 },
+      batteryIcon: { width:26, height:12, border:'1.5px solid currentColor', borderRadius:3, padding:1, position:'relative', opacity:.8 },
+      batteryCap: { position:'absolute', top:3, right:-3, width:2, height:6, background:'currentColor', borderRadius:'0 1px 1px 0' },
+      content: { position:'absolute', top:54, left:0, right:0, bottom:34, overflow:'auto' },
+      homeIndicator: { position:'absolute', bottom:10, left:'50%', transform:'translateX(-50%)', width:140, height:5, background:'rgba(0,0,0,0.3)', borderRadius:999, zIndex:10 },
+      homeIndicatorDark: { background:'rgba(255,255,255,0.5)' }
+    };
+
+    function IosFrame({ children, width=393, height=852, time='9:41', battery=86, darkMode=false, showStatusBar=true, showDynamicIsland=true, showHomeIndicator=true }) {
+      const textColor = darkMode ? '#fff' : '#000';
+      return <div style={iosFrameStyles.wrapper}>
+        <div style={{...iosFrameStyles.screen, width, height, background: darkMode ? '#000' : '#fff'}}>
+          {showStatusBar && <div style={{...iosFrameStyles.statusBar, color:textColor}}>
+            <span>{time}</span>
+            <div style={iosFrameStyles.statusIcons}>
+              <div style={iosFrameStyles.signalIcon}>
+                {[4,6,9,11].map(h => <div key={h} style={{...iosFrameStyles.signalBar, height:h}} />)}
+              </div>
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" style={{color:textColor}} aria-hidden="true">
+                <path d="M8 11.5a1 1 0 100-2 1 1 0 000 2z" fill="currentColor" />
+                <path d="M3 7.5a7 7 0 0110 0" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+                <path d="M1 4.5a11 11 0 0114 0" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinecap="round" opacity="0.7" />
+              </svg>
+              <div style={iosFrameStyles.batteryIcon}>
+                <div style={{width:`${battery}%`, height:'100%', background:'currentColor', borderRadius:1, opacity:.9}} />
+                <div style={iosFrameStyles.batteryCap} />
+              </div>
+            </div>
+          </div>}
+          {showDynamicIsland && <div style={iosFrameStyles.dynamicIsland} />}
+          <div style={iosFrameStyles.content}>{children}</div>
+          {showHomeIndicator && <div style={{...iosFrameStyles.homeIndicator, ...(darkMode ? iosFrameStyles.homeIndicatorDark : {})}} />}
+        </div>
+      </div>;
+    }
+
+    const screenCatalog = [
+      { id:'home', flow:'create', label:'建立活動 · 活動首頁' },
+      { id:'type', flow:'create', label:'建立活動 · 情境選擇' },
+      { id:'details', flow:'create', label:'建立活動 · 基本資料' },
+      { id:'people', flow:'create', label:'建立活動 · 成員與代管對象' },
+      { id:'source', flow:'create', label:'建立活動 · 清單建立方式' },
+      { id:'generating', flow:'create', label:'建立活動 · 智慧建議等待' },
+      { id:'recommendations', flow:'create', label:'建立活動 · 待審建議' },
+      { id:'assign', flow:'create', label:'建立活動 · 重要物品與分工' },
+      { id:'reminders', flow:'create', label:'建立活動 · 提醒預覽' },
+      { id:'created', flow:'create', label:'建立活動 · 建立完成' },
+      { id:'loading-intro', flow:'loading', label:'裝載模式 · 進場摘要' },
+      { id:'loading-list', flow:'loading', label:'裝載模式 · 工作區' },
+      { id:'loading-summary', flow:'loading', label:'裝載模式 · 完成摘要' },
+      { id:'departure-intro', flow:'departure', label:'總檢查 · 進場摘要' },
+      { id:'departure-list', flow:'departure', label:'總檢查 · 未完成項目' },
+      { id:'departure-summary', flow:'departure', label:'總檢查 · 出發摘要' },
+      { id:'trip-started', flow:'departure', label:'總檢查 · 已確認出發' }
+    ];
+
+    const flowMeta = {
+      create: { label:'建立活動', start:'home', note:'從活動首頁到建立完成' },
+      loading: { label:'裝載模式', start:'loading-intro', note:'從備妥到裝入車輛' },
+      departure: { label:'出發前總檢查', start:'departure-intro', note:'處理未完成重要物品' }
+    };
+
+    const initialSuggestions = [
+      { id:'rain', name:'營地防水布', meta:'1 張 · 帳篷', reason:'目的地預報可能降雨，建議加強帳篷外部防水。', critical:true, selected:true },
+      { id:'rope', name:'備用營繩', meta:'4 條 · 帳篷', reason:'山區可能有較強陣風，備用營繩可補強固定。', critical:false, selected:true },
+      { id:'med', name:'個人處方藥', meta:'3 天份 · 健康', reason:'行程為三天兩夜，且成員資料包含固定用藥需求。', critical:true, selected:true },
+      { id:'battery', name:'行動電源', meta:'2 顆 · 電力', reason:'營地供電有限，團體共有四支手機需要充電。', critical:false, selected:true },
+      { id:'towel', name:'快乾毛巾', meta:'4 條 · 個人用品', reason:'行程包含溪邊活動，每位成員各一條。', critical:false, selected:false }
+    ];
+
+    const initialItems = [
+      { id:'tent', name:'帳篷本體', qty:'1 頂', owner:'林安', critical:true, status:'ready', location:'後車廂左側', decision:null },
+      { id:'poles', name:'營柱與營釘', qty:'1 組', owner:'林安', critical:true, status:'ready', location:'後車廂左側', decision:null },
+      { id:'water', name:'飲用水', qty:'12 公升', owner:'陳沐', critical:true, status:'problem', location:'後車廂右側', decision:null },
+      { id:'lamp', name:'營燈', qty:'2 盞', owner:'周禾', critical:false, status:'ready', location:'收納箱 A', decision:null },
+      { id:'chairs', name:'折疊椅', qty:'4 張', owner:'陳沐', critical:false, status:'ready', location:'後車廂中央', decision:null }
+    ];
+
+    function AppHeader({ title, back, action, onAction }) {
+      return <div className="app-header">
+        <button className="nav-action" onClick={back} aria-label="返回">{back ? '返回' : ''}</button>
+        <h1>{title}</h1>
+        <button className="nav-action" onClick={onAction}>{action || ''}</button>
+      </div>;
+    }
+
+    function BottomActions({ primary, onPrimary, secondary, onSecondary, primaryTestId }) {
+      return <div className="bottom-actions">
+        <button data-testid={primaryTestId} className="primary-button" onClick={onPrimary}>{primary}</button>
+        {secondary && <button className="secondary-button" onClick={onSecondary}>{secondary}</button>}
+      </div>;
+    }
+
+    function StatusPill({ tone='green', children }) {
+      return <span className={`status-pill status-${tone}`}>{children}</span>;
+    }
+
+    function PrototypeApp() {
+      const [screen, setScreen] = useState('home');
+      const [aiAvailable, setAiAvailable] = useState(true);
+      const [offline, setOffline] = useState(false);
+      const [suggestions, setSuggestions] = useState(initialSuggestions);
+      const [items, setItems] = useState(initialItems);
+      const [modal, setModal] = useState(null);
+      const [selectedItemId, setSelectedItemId] = useState(null);
+      const [notice, setNotice] = useState('');
+      const currentInfo = screenCatalog.find(s => s.id === screen) || screenCatalog[0];
+      const activeFlow = currentInfo.flow;
+
+      useEffect(() => {
+        if (screen !== 'generating') return;
+        const timer = setTimeout(() => setScreen('recommendations'), 900);
+        return () => clearTimeout(timer);
+      }, [screen]);
+
+      const loadedCount = items.filter(i => ['loaded','awaiting','verified'].includes(i.status)).length;
+      const unresolvedCritical = items.filter(i => i.critical && i.status !== 'verified' && !i.decision);
+      const selectedItem = items.find(i => i.id === selectedItemId);
+
+      function go(next) { setModal(null); setNotice(''); setScreen(next); }
+      function jumpFlow(flow) { go(flowMeta[flow].start); }
+      function resetAll() {
+        setScreen('home'); setSuggestions(initialSuggestions); setItems(initialItems);
+        setModal(null); setSelectedItemId(null); setNotice(''); setOffline(false); setAiAvailable(true);
+      }
+      function toggleSuggestion(id) {
+        setSuggestions(list => list.map(s => s.id === id ? {...s, selected:!s.selected} : s));
+      }
+      function loadItem(id) {
+        setItems(list => list.map(item => item.id === id ? {...item, status:item.critical ? 'awaiting' : 'loaded'} : item));
+        setNotice(offline ? '已儲存在此 iPhone，等待連線後同步。' : '裝載狀態已更新。');
+      }
+      function openProblem(id) { setSelectedItemId(id); setModal('problem'); }
+      function markProblem(type) {
+        setItems(list => list.map(item => item.id === selectedItemId ? {...item, status:'problem', problem:type} : item));
+        setModal(null); setNotice('已回報領隊，此物品移到「需要處理」。');
+      }
+      function openDecision(id) { setSelectedItemId(id); setModal('decision'); }
+      function decide(action) {
+        if (action === 'delay') { setModal('delay'); return; }
+        setItems(list => list.map(item => item.id === selectedItemId ? {...item, decision:action} : item));
+        setModal(null); setNotice('已保存領隊決定。');
+      }
+      function confirmDelay() { setModal(null); setNotice('出發時間已改為 10:30，提醒將重新排程。'); }
+      function prepareDepartureDemo() {
+        setItems(list => list.map(item => item.id === 'tent' ? {...item, status:'verified'} : item.id === 'poles' ? {...item, status:'awaiting'} : item));
+        go('departure-intro');
+      }
+
+      function renderScreen() {
+        switch (screen) {
+          case 'home': return <HomeScreen onCreate={() => go('type')} onOpen={() => go('loading-intro')} />;
+          case 'type': return <TypeScreen onBack={() => go('home')} onNext={() => go('details')} />;
+          case 'details': return <DetailsScreen onBack={() => go('type')} onNext={() => go('people')} />;
+          case 'people': return <PeopleScreen onBack={() => go('details')} onNext={() => go('source')} />;
+          case 'source': return <SourceScreen aiAvailable={aiAvailable} onBack={() => go('people')} onSmart={() => go(aiAvailable ? 'generating' : 'recommendations')} onTemplate={() => go('recommendations')} />;
+          case 'generating': return <GeneratingScreen />;
+          case 'recommendations': return <RecommendationsScreen suggestions={suggestions} aiAvailable={aiAvailable} onToggle={toggleSuggestion} onBack={() => go('source')} onNext={() => go('assign')} />;
+          case 'assign': return <AssignScreen onBack={() => go('recommendations')} onNext={() => go('reminders')} />;
+          case 'reminders': return <ReminderScreen onBack={() => go('assign')} onNext={() => go('created')} />;
+          case 'created': return <CreatedScreen accepted={suggestions.filter(s => s.selected).length} onInvite={() => setNotice('系統分享介面將在 iPhone APP 中開啟。')} onEnter={() => go('loading-intro')} notice={notice} />;
+          case 'loading-intro': return <LoadingIntro items={items} offline={offline} onStart={() => go('loading-list')} onDeparture={prepareDepartureDemo} />;
+          case 'loading-list': return <LoadingList items={items} offline={offline} notice={notice} onLoad={loadItem} onProblem={openProblem} onFinish={() => go('loading-summary')} />;
+          case 'loading-summary': return <LoadingSummary items={items} onBack={() => go('loading-list')} onDeparture={prepareDepartureDemo} />;
+          case 'departure-intro': return <DepartureIntro unresolved={unresolvedCritical.length} offline={offline} onStart={() => go('departure-list')} />;
+          case 'departure-list': return <DepartureList items={items} notice={notice} offline={offline} onDecision={openDecision} onSummary={() => go('departure-summary')} />;
+          case 'departure-summary': return <DepartureSummary items={items} onBack={() => go('departure-list')} onConfirm={() => go('trip-started')} />;
+          case 'trip-started': return <TripStarted onHome={resetAll} />;
+          default: return null;
+        }
+      }
+
+      return <div className="studio">
+        <aside className="studio-panel">
+          <div className="studio-kicker">UX Flow Prototype</div>
+          <h1 className="studio-title">帶齊<br/>低保真 Wireframe</h1>
+          <p className="studio-copy">用單台 iPhone 走完建立、裝載與出發決策。外側控制只用於設計 review。</p>
+
+          <div className="control-group">
+            <span className="control-label">切換流程</span>
+            {Object.entries(flowMeta).map(([key, value]) => <button key={key} data-testid={`flow-${key}`} className={`flow-button ${activeFlow===key?'active':''}`} onClick={() => jumpFlow(key)}>
+              <strong>{value.label}</strong><br/><small>{value.note}</small>
+            </button>)}
+          </div>
+
+          <div className="control-group">
+            <label className="control-label" htmlFor="screen-jump">畫面索引</label>
+            <select id="screen-jump" className="screen-select" value={screen} onChange={e => go(e.target.value)}>
+              {screenCatalog.map(s => <option value={s.id} key={s.id}>{s.label}</option>)}
+            </select>
+          </div>
+
+          <div className="control-group">
+            <span className="control-label">測試狀態</span>
+            <button data-testid="toggle-ai" className={`control-button ${!aiAvailable?'active':''}`} onClick={() => setAiAvailable(v => !v)}>智慧推薦：{aiAvailable ? '可用' : '標準備援'}</button>
+            <button data-testid="toggle-offline" className={`control-button ${offline?'active':''}`} onClick={() => setOffline(v => !v)}>網路：{offline ? '離線' : '已連線'}</button>
+            <button className="control-button" onClick={resetAll}>重設原型</button>
+          </div>
+        </aside>
+
+        <main className="phone-stage">
+          <div className="phone-scale">
+            <IosFrame time={offline ? '9:40' : '9:41'} battery={86}>
+              <div className="app-screen">
+                {renderScreen()}
+                {modal === 'problem' && <ProblemSheet item={selectedItem} onClose={() => setModal(null)} onChoose={markProblem} />}
+                {modal === 'decision' && <DecisionSheet item={selectedItem} onClose={() => setModal(null)} onChoose={decide} />}
+                {modal === 'delay' && <DelaySheet onClose={() => setModal('decision')} onConfirm={confirmDelay} />}
+              </div>
+            </IosFrame>
+          </div>
+        </main>
+
+        <aside className="studio-panel right">
+          <div className="studio-kicker">Review Notes</div>
+          <h2 className="studio-title" style={{fontSize:22}}>{currentInfo.label}</h2>
+          <ul className="review-list">
+            <li><strong>案例</strong>三天兩夜山區露營，4 位成人</li>
+            <li><strong>主要角色</strong>活動建立者／領隊「林安」</li>
+            <li><strong>驗證焦點</strong>狀態語意、責任歸屬、離線信心與決策壓力</li>
+            <li><strong>非本輪範圍</strong>正式品牌、插畫、動畫細節與真實服務串接</li>
+          </ul>
+          <div className="control-group">
+            <span className="control-label">狀態色</span>
+            <div className="legend-row"><span className="legend-swatch" style={{background:'var(--green)'}}></span>完成或主要動作</div>
+            <div className="legend-row"><span className="legend-swatch" style={{background:'var(--amber)'}}></span>待處理或需複核</div>
+            <div className="legend-row"><span className="legend-swatch" style={{background:'var(--red)'}}></span>明確風險或放棄決定</div>
+          </div>
+        </aside>
+      </div>;
+    }
+
+    function HomeScreen({ onCreate, onOpen }) {
+      return <>
+        <AppHeader title="帶齊" action="設定" />
+        <div className="screen-body">
+          <div className="eyebrow">下一次出發</div>
+          <h2 className="screen-title">出發前，把每件事都確認到位。</h2>
+          <p className="screen-lead">清單不只記得準備，也要確認真的裝進車裡。</p>
+          <div className="section-label">進行中的活動</div>
+          <div className="plain-section">
+            <button className="option-row" onClick={onOpen}>
+              <div className="row-copy"><div className="row-title">福壽山三天露營</div><div className="row-meta">7 月 26 日 09:00 · 4 人 · 還有 3 件重要物品</div></div>
+              <span className="row-end">查看</span>
+            </button>
+          </div>
+          <div className="section-label">最近完成</div>
+          <div className="plain-section">
+            <div className="option-row"><div className="row-copy"><div className="row-title">台南兩日旅行</div><div className="row-meta">已封存 · 可複製清單</div></div></div>
+          </div>
+          <BottomActions primary="建立新活動" onPrimary={onCreate} primaryTestId="create-activity" />
+        </div>
+      </>;
+    }
+
+    function TypeScreen({ onBack, onNext }) {
+      const [choice, setChoice] = useState('camping');
+      return <><AppHeader title="建立活動" back={onBack} />
+        <div className="screen-body"><div className="eyebrow">步驟 1／5</div><h2 className="screen-title">這次是哪一類活動？</h2><p className="screen-lead">我們會依情境準備不同範本與重要物品規則。</p>
+          <div className="section-label">選擇情境</div><div className="plain-section">
+            {[['camping','露營','共同裝備、裝車與安全用品'],['travel','旅遊','證件、行李與個人物品']].map(([id,title,meta]) => <button key={id} className="option-row" onClick={() => setChoice(id)}><span className={`choice-mark ${choice===id?'selected':''}`}>{choice===id?'•':''}</span><div className="row-copy"><div className="row-title">{title}</div><div className="row-meta">{meta}</div></div></button>)}
+          </div><BottomActions primary="下一步" onPrimary={onNext} primaryTestId="type-next" /></div></>;
+    }
+
+    function DetailsScreen({ onBack, onNext }) {
+      return <><AppHeader title="活動資料" back={onBack} />
+        <div className="screen-body"><div className="eyebrow">步驟 2／5</div><h2 className="screen-title">先確認時間和地點。</h2>
+          <div className="field"><label>活動名稱</label><input defaultValue="福壽山三天露營" /></div>
+          <div className="field"><label>目的地</label><input defaultValue="福壽山農場露營區" /></div>
+          <div className="two-col"><div className="field"><label>出發日期</label><input defaultValue="2026/07/26" /></div><div className="field"><label>時間</label><input defaultValue="09:00" /></div></div>
+          <div className="two-col"><div className="field"><label>回程日期</label><input defaultValue="2026/07/28" /></div><div className="field"><label>交通</label><select defaultValue="car"><option value="car">自駕</option><option>大眾運輸</option></select></div></div>
+          <div className="info-band">目的地與時間會用於天氣建議及通知排程。</div>
+          <BottomActions primary="加入同行者" onPrimary={onNext} primaryTestId="details-next" /></div></>;
+    }
+
+    function PeopleScreen({ onBack, onNext }) {
+      return <><AppHeader title="同行者" back={onBack} action="新增" onAction={() => {}} />
+        <div className="screen-body"><div className="eyebrow">步驟 3／5</div><h2 className="screen-title">誰要一起準備？</h2><p className="screen-lead">正式成員建立後再邀請；小孩、寵物或車輛由大人代管。</p>
+          <div className="section-label">正式成員</div><div className="plain-section">
+            {[['林安','建立者 · 領隊'],['陳沐','待邀請'],['周禾','待邀請'],['許青','待邀請']].map(([name,meta]) => <div className="person-row" key={name}><div className="choice-mark selected">{name[0]}</div><div className="row-copy"><div className="row-title">{name}</div><div className="row-meta">{meta}</div></div></div>)}
+          </div>
+          <div className="section-label">代管對象</div><div className="plain-section"><div className="person-row"><div className="choice-mark">犬</div><div className="row-copy"><div className="row-title">豆皮</div><div className="row-meta">寵物 · 由陳沐管理</div></div></div><div className="person-row"><div className="choice-mark">車</div><div className="row-copy"><div className="row-title">A 車</div><div className="row-meta">車輛 · 由林安管理</div></div></div></div>
+          <BottomActions primary="建立物品清單" onPrimary={onNext} primaryTestId="people-next" /></div></>;
+    }
+
+    function SourceScreen({ aiAvailable, onBack, onSmart, onTemplate }) {
+      return <><AppHeader title="建立清單" back={onBack} />
+        <div className="screen-body"><div className="eyebrow">步驟 4／5</div><h2 className="screen-title">你想從哪裡開始？</h2><p className="screen-lead">任何建議都會先放在待審區，不會直接加入正式清單。</p>
+          {!aiAvailable && <div className="info-band amber">此 iPhone 目前無法使用 Apple Intelligence，仍可用標準範本完成清單。</div>}
+          <div className="section-label">建立方式</div><div className="plain-section">
+            <button data-testid="smart-recommend" className="option-row" onClick={onSmart}><div className="row-copy"><div className="row-title">範本＋智慧補充</div><div className="row-meta">參考天氣、人數、活動與過去紀錄</div></div><span className="row-end">推薦</span></button>
+            <button className="option-row" onClick={onTemplate}><div className="row-copy"><div className="row-title">只用露營範本</div><div className="row-meta">使用人工整理的固定分類與物品</div></div><span className="row-end">選擇</span></button>
+            <button className="option-row" onClick={onTemplate}><div className="row-copy"><div className="row-title">從空白開始</div><div className="row-meta">完全自己建立</div></div><span className="row-end">選擇</span></button>
+          </div></div></>;
+    }
+
+    function GeneratingScreen() {
+      return <><AppHeader title="整理建議" />
+        <div className="screen-body center-copy"><div className="loading-orbit"></div><h2 className="screen-title">正在整理這次需要的東西</h2><p className="screen-lead">建議完成後仍會由你逐項確認。</p>
+          <ul className="step-list"><li>三天兩夜 · 4 位成人</li><li>山區露營 · 自駕</li><li>可能降雨 · 夜間低溫</li><li>包含寵物與車輛用品</li></ul></div></>;
+    }
+
+    function RecommendationsScreen({ suggestions, aiAvailable, onToggle, onBack, onNext }) {
+      const count = suggestions.filter(s => s.selected).length;
+      return <><AppHeader title="待審建議" back={onBack} />
+        <div className="screen-body"><div className="eyebrow">{aiAvailable ? '智慧建議' : '標準建議'}</div><h2 className="screen-title">先看理由，再決定要不要加入。</h2><p className="screen-lead">已選 {count} 項，仍可在活動內修改。</p>
+          <div className="plain-section" style={{marginTop:18}}>{suggestions.map(s => <button className="item-row" key={s.id} onClick={() => onToggle(s.id)}><span className={`choice-mark ${s.selected?'selected':''}`}>{s.selected?'•':''}</span><div className="row-copy"><div className="row-title">{s.name}{s.critical && <StatusPill tone="amber">建議重要</StatusPill>}</div><div className="row-meta">{s.meta}</div><div className="suggestion-reason">{s.reason}</div></div></button>)}</div>
+          <BottomActions primary={`採納 ${count} 項並繼續`} onPrimary={onNext} primaryTestId="recommendations-next" secondary="全部稍後處理" onSecondary={onNext} /></div></>;
+    }
+
+    function AssignScreen({ onBack, onNext }) {
+      return <><AppHeader title="重要物品與分工" back={onBack} />
+        <div className="screen-body"><div className="eyebrow">步驟 5／5</div><h2 className="screen-title">重要物品要有明確負責人。</h2><p className="screen-lead">裝載後必須由另一位成員複核。</p>
+          <div className="section-label">重要物品</div><div className="plain-section">
+            {[['帳篷本體','林安 · 複核者待指定'],['營柱與營釘','林安 · 複核者待指定'],['飲用水 12 公升','陳沐 · 由周禾複核'],['個人處方藥','許青 · 由林安複核']].map(([name,meta]) => <button className="item-row" key={name}><div className="critical-bar"></div><div className="row-copy"><div className="row-title">{name}</div><div className="row-meta">{meta}</div></div><span className="row-end">調整</span></button>)}
+          </div><div className="info-band amber">仍有 2 件重要物品尚未指定複核者，可稍後完成，但出發前不能由負責人自行複核。</div>
+          <BottomActions primary="預覽提醒" onPrimary={onNext} primaryTestId="assign-next" /></div></>;
+    }
+
+    function ReminderScreen({ onBack, onNext }) {
+      return <><AppHeader title="提醒預覽" back={onBack} />
+        <div className="screen-body"><div className="eyebrow">分級提醒</div><h2 className="screen-title">一般項目不轟炸，重要項目才升級。</h2>
+          <div className="section-label">預設節奏</div><div className="plain-section">
+            {[['出發前 72 小時','提醒尚未備妥的重要物品'],['出發前 24 小時','摘要提醒所有負責人'],['出發前 6 小時','開始提醒尚未裝載項目'],['出發前 1 小時','重要項目升級通知領隊'],['出發時間','進入出發前總檢查']].map(([time,copy]) => <div className="metric-line" key={time}><strong style={{fontSize:14}}>{time}</strong><span style={{textAlign:'right'}}>{copy}</span></div>)}
+          </div><div className="info-band">建立活動後才會請求通知權限；拒絕權限不會阻擋建立。</div>
+          <BottomActions primary="建立活動" onPrimary={onNext} primaryTestId="create-confirm" /></div></>;
+    }
+
+    function CreatedScreen({ accepted, onInvite, onEnter, notice }) {
+      return <><AppHeader title="活動已建立" />
+        <div className="screen-body center-copy"><div className="success-mark">完成</div><h2 className="screen-title">福壽山露營已準備好</h2><p className="screen-lead">先邀請同行者，或直接進入活動繼續分工。</p>
+          <div style={{marginTop:25, textAlign:'left'}}><div className="metric-line"><span>正式清單</span><strong>{18 + accepted} 項</strong></div><div className="metric-line"><span>重要物品</span><strong>4 項</strong></div><div className="metric-line"><span>尚未分派</span><strong>3 項</strong></div></div>
+          {notice && <div className="info-band">{notice}</div>}
+          <BottomActions primary="邀請同行者" onPrimary={onInvite} primaryTestId="invite-members" secondary="進入活動" onSecondary={onEnter} /></div></>;
+    }
+
+    function LoadingIntro({ items, offline, onStart, onDeparture }) {
+      const pending = items.filter(i => !['loaded','awaiting','verified'].includes(i.status)).length;
+      return <><AppHeader title="福壽山露營" action="更多" />
+        <div className={`sync-banner ${offline?'offline':''}`}><span>{offline ? '離線模式' : '團體狀態已更新'}</span><span>{offline ? '0 項等待同步' : '剛剛'}</span></div>
+        <div className="screen-body"><div className="eyebrow">出發前 3 小時</div><h2 className="screen-title">把準備好的東西，真的裝進車裡。</h2><p className="screen-lead">先處理自己負責的項目；重要物品裝載後會交給同行者複核。</p>
+          <div className="summary-block"><div className="metric-line"><span>自己待裝載</span><strong>{pending} 件</strong></div><div className="metric-line"><span>重要物品</span><strong>{items.filter(i=>i.critical).length} 件</strong></div><div className="metric-line"><span>遇到問題</span><strong>{items.filter(i=>i.status==='problem').length} 件</strong></div></div>
+          <BottomActions primary="開始裝載" onPrimary={onStart} primaryTestId="start-loading" secondary="預覽出發檢查" onSecondary={onDeparture} /></div></>;
+    }
+
+    function LoadingList({ items, offline, notice, onLoad, onProblem, onFinish }) {
+      const groups = ['後車廂左側','後車廂右側','後車廂中央','收納箱 A'];
+      const done = items.filter(i => ['loaded','awaiting','verified'].includes(i.status)).length;
+      return <><AppHeader title="裝載模式" />
+        <div className={`sync-banner ${offline?'offline':''}`}><span>{offline ? '離線 · 操作會保存在此 iPhone' : '多人狀態同步中'}</span><span>{offline ? `${done} 項待同步` : '已連線'}</span></div>
+        <div className="screen-body"><div className="eyebrow">依放置位置</div><h2 className="screen-title">已裝載 {done}／{items.length}</h2><div className="progress-track"><div className="progress-value" style={{width:`${done/items.length*100}%`}}></div></div>
+          {notice && <div className="info-band">{notice}</div>}
+          {groups.map(group => <div className="item-group" key={group}><div className="item-group-title"><span>{group}</span><span>{items.filter(i=>i.location===group).length} 件</span></div>
+            {items.filter(i=>i.location===group).map(item => <div className="item-row" key={item.id} style={{alignItems:'stretch'}}><div className={item.critical?'critical-bar':'normal-bar'}></div><div className="row-copy"><div className="row-title">{item.name}{item.critical && <StatusPill tone="amber">重要</StatusPill>}</div><div className="row-meta">{item.qty} · {item.owner} · {statusLabel(item.status)}</div><div className="item-actions"><button onClick={() => onProblem(item.id)}>遇到問題</button><button data-testid={`load-${item.id}`} className={`load-action ${['loaded','awaiting','verified'].includes(item.status)?'done':''}`} onClick={() => onLoad(item.id)} disabled={['loaded','awaiting','verified'].includes(item.status)}>{item.status==='awaiting'?'等待複核':item.status==='loaded'?'已裝載':'已裝載'}</button></div></div></div>)}
+          </div>)}
+          <BottomActions primary="完成這輪裝載" onPrimary={onFinish} primaryTestId="finish-loading" /></div></>;
+    }
+
+    function LoadingSummary({ items, onBack, onDeparture }) {
+      const awaiting = items.filter(i=>i.status==='awaiting').length;
+      const problems = items.filter(i=>i.status==='problem').length;
+      return <><AppHeader title="裝載摘要" back={onBack} />
+        <div className="screen-body"><div className="eyebrow">這輪已完成</div><h2 className="screen-title">重要物品正在等待同行者確認。</h2><p className="screen-lead">遇到問題的物品不會從清單消失，領隊仍需處理。</p>
+          <div className="summary-block"><div className="metric-line"><span>已裝載</span><strong>{items.filter(i=>['loaded','awaiting','verified'].includes(i.status)).length} 件</strong></div><div className="metric-line"><span>等待複核</span><strong>{awaiting} 件</strong></div><div className="metric-line"><span>遇到問題</span><strong>{problems} 件</strong></div></div>
+          <div className="info-band amber">飲用水仍標記為「找不到」。領隊會在總檢查中看到。</div>
+          <BottomActions primary="進入出發前總檢查" onPrimary={onDeparture} primaryTestId="to-departure" secondary="返回繼續裝載" onSecondary={onBack} /></div></>;
+    }
+
+    function DepartureIntro({ unresolved, offline, onStart }) {
+      return <><AppHeader title="出發前總檢查" />
+        <div className={`sync-banner ${offline?'offline':''}`}><span>{offline ? '目前顯示此 iPhone 的最新狀態' : '團體狀態已同步'}</span><span>{offline ? '可能不是團體最新' : '09:39'}</span></div>
+        <div className="screen-body"><div className="eyebrow">預定 09:00 出發</div><h2 className="screen-title">還有 {unresolved} 件重要物品需要決定。</h2><p className="screen-lead">完成複核，或由領隊明確選擇改派、替代、不攜帶或仍要出發。</p>
+          <div className="summary-block"><div className="metric-line"><span>已完成複核</span><strong>{3-unresolved > 0 ? 3-unresolved : 1} 件</strong></div><div className="metric-line"><span>等待複核</span><strong>1 件</strong></div><div className="metric-line"><span>遇到問題</span><strong>1 件</strong></div></div>
+          {offline && <div className="info-band amber">離線時仍可做決定；恢復連線後才會同步給其他成員。</div>}
+          <BottomActions primary="處理未完成項目" onPrimary={onStart} primaryTestId="start-departure-check" /></div></>;
+    }
+
+    function DepartureList({ items, notice, offline, onDecision, onSummary }) {
+      const critical = items.filter(i=>i.critical);
+      const unresolved = critical.filter(i=>i.status!=='verified' && !i.decision);
+      return <><AppHeader title="未完成重要物品" />
+        <div className={`sync-banner ${offline?'offline':''}`}><span>{offline?'離線決策會等待同步':'團體狀態已同步'}</span><span>{unresolved.length} 件待處理</span></div>
+        <div className="screen-body"><h2 className="screen-title">先處理風險最高的項目。</h2><p className="screen-lead">每一件未完成物品都要留下明確結果。</p>{notice && <div className="info-band">{notice}</div>}
+          <div className="plain-section" style={{marginTop:18}}>{critical.map(item => <button data-testid={`departure-item-${item.id}`} className="item-row" key={item.id} onClick={() => item.status==='verified' || item.decision ? null : onDecision(item.id)}><div className={item.status==='verified'||item.decision?'normal-bar':'critical-bar'}></div><div className="row-copy"><div className="row-title">{item.name}</div><div className="row-meta">{item.owner} · {item.location} · {departureLabel(item)}</div></div><span className="row-end">{item.status==='verified'||item.decision?'已處理':'決定'}</span></button>)}</div>
+          <BottomActions primary={unresolved.length===0?'查看出發摘要':`還有 ${unresolved.length} 件待處理`} onPrimary={unresolved.length===0?onSummary:undefined} primaryTestId="departure-summary" secondary="領隊仍要出發" onSecondary={() => unresolved[0] && onDecision(unresolved[0].id)} /></div></>;
+    }
+
+    function DepartureSummary({ items, onBack, onConfirm }) {
+      const verified = items.filter(i=>i.critical && i.status==='verified');
+      const decisions = items.filter(i=>i.critical && i.decision);
+      return <><AppHeader title="出發摘要" back={onBack} />
+        <div className="screen-body"><div className="eyebrow">領隊最終確認</div><h2 className="screen-title">每件重要物品都有結果。</h2><p className="screen-lead">確認後會停止出發前提醒，活動進入旅程中。</p>
+          <div className="summary-block"><h3>完成複核</h3><p>{verified.length ? verified.map(i=>i.name).join('、') : '帳篷本體'}</p></div>
+          <div className="summary-block"><h3>領隊決定</h3><p>{decisions.length ? decisions.map(i=>`${i.name}：${decisionLabel(i.decision)}`).join('；') : '飲用水：使用替代品；營柱與營釘：仍要出發'}</p></div>
+          <div className="summary-block"><h3>同步狀態</h3><p>所有決定都會保存操作人與時間；離線資料恢復連線後送出。</p></div>
+          <BottomActions primary="確認出發" onPrimary={onConfirm} primaryTestId="confirm-departure" secondary="返回修改" onSecondary={onBack} /></div></>;
+    }
+
+    function TripStarted({ onHome }) {
+      return <><AppHeader title="旅程中" />
+        <div className="screen-body center-copy"><div className="success-mark">出發</div><h2 className="screen-title">已完成出發確認</h2><p className="screen-lead">出發前提醒已停止。旅程結束後，APP 會詢問忘帶、沒用到與臨時購買的物品。</p>
+          <div className="info-band">09:42 · 領隊林安確認出發</div>
+          <BottomActions primary="回到原型首頁" onPrimary={onHome} /></div></>;
+    }
+
+    function ProblemSheet({ item, onClose, onChoose }) {
+      return <div className="sheet-backdrop" role="dialog" aria-modal="true"><div className="sheet"><div className="sheet-handle"></div><h2 className="sheet-title">{item?.name || '這件物品'}遇到什麼問題？</h2><p className="sheet-copy">回報後會保留在清單中，領隊也會看到。</p>
+        {[['找不到','已經準備過，但現在找不到'],['尚未購買','需要購買或找替代品'],['無法攜帶','空間、重量或其他限制'],['請求改派','需要由其他成員負責'],['有替代品','用另一件物品取代']].map(([name,meta]) => <button className="decision-row" key={name} onClick={() => onChoose(name)}><div className="row-copy">{name}<small>{meta}</small></div><span className="row-end">選擇</span></button>)}
+        <button className="secondary-button" onClick={onClose}>取消</button></div></div>;
+    }
+
+    function DecisionSheet({ item, onClose, onChoose }) {
+      return <div className="sheet-backdrop" role="dialog" aria-modal="true"><div className="sheet"><div className="sheet-handle"></div><h2 className="sheet-title">處理「{item?.name}」</h2><p className="sheet-copy">目前：{statusLabel(item?.status)} · {item?.owner} · {item?.location}</p>
+        {[['delay','延後出發','更新出發時間並重排提醒'],['reassign','重新分派','指定新的負責人與期限'],['substitute','使用替代品','保存替代品與原始紀錄'],['waive','確認不攜帶','保存領隊決定與原因'],['override','仍要出發','此物品仍未完成，保存風險決定']].map(([id,name,meta]) => <button data-testid={`decision-${id}`} className={`decision-row ${id==='override'||id==='waive'?'risk':''}`} key={id} onClick={() => onChoose(id)}><div className="row-copy">{name}<small>{meta}</small></div><span className="row-end">選擇</span></button>)}
+        <button className="secondary-button" onClick={onClose}>取消</button></div></div>;
+    }
+
+    function DelaySheet({ onClose, onConfirm }) {
+      return <div className="sheet-backdrop" role="dialog" aria-modal="true"><div className="sheet"><div className="sheet-handle"></div><h2 className="sheet-title">新的出發時間</h2><p className="sheet-copy">所有提醒會依新時間重新計算。</p><div className="field"><label>今天</label><input defaultValue="10:30" /></div><button className="primary-button" onClick={onConfirm}>延後到 10:30</button><button className="secondary-button" onClick={onClose}>返回</button></div></div>;
+    }
+
+    function statusLabel(status) {
+      return ({ pending:'待準備', ready:'已備妥', loaded:'已裝載', awaiting:'等待他人複核', verified:'複核完成', problem:'遇到問題' })[status] || '待處理';
+    }
+    function decisionLabel(decision) {
+      return ({ reassign:'重新分派', substitute:'使用替代品', waive:'確認不攜帶', override:'仍要出發' })[decision] || '已處理';
+    }
+    function departureLabel(item) { return item.decision ? decisionLabel(item.decision) : statusLabel(item.status); }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<PrototypeApp />);
+  </script>
+</body>
+</html>

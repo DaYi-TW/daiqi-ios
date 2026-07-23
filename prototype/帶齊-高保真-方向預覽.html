@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>帶齊｜高保真 iOS 方向預覽</title>
+
+  <!--
+    Junior Designer Pass 1：視覺語法預覽
+
+    已確認假設：
+    - 產品名稱暫定「帶齊」，此階段使用文字字標，不假造圖形 Logo。
+    - 主要角色是露營／旅遊活動建立者或領隊。
+    - 視覺主方向是「森野紙感」：安心、可靠、有戶外溫度，但不像用品商店。
+    - 本檔只驗證活動儀表板的字體、色彩、密度與狀態語言，尚未展開完整三條 Flow。
+    - 畫面資料皆為 UX 測試資料；Foundation Models 與 CloudKit 狀態為模擬。
+
+    仍待確認：
+    - 三種視覺強度中，以「森野紙感」作為主版是否合適。
+    - 警示紅的存在感是否足夠、但不會製造焦慮。
+    - 圖形 Logo 與 App Icon 留待品牌階段處理。
+  -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@600;700&amp;display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --canvas: oklch(0.91 0.016 92);
+      --canvas-ink: #1e2822;
+      --canvas-muted: #657068;
+      --canvas-line: rgba(30, 40, 34, 0.14);
+      --forest: #315c45;
+      --forest-dark: #173b2b;
+      --paper: #f7f5ef;
+      --amber: #a66a24;
+      --risk: #9b3a32;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root { min-height: 100%; width: 100%; }
+    body {
+      background: var(--canvas);
+      color: var(--canvas-ink);
+      font-family: "Noto Sans TC", "PingFang TC", sans-serif;
+      line-height: 1.65;
+    }
+    button { font: inherit; cursor: pointer; }
+    button:focus-visible {
+      outline: 3px solid color-mix(in oklch, var(--forest) 30%, transparent);
+      outline-offset: 3px;
+    }
+
+    .preview-studio {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(250px, 310px) minmax(430px, 1fr) minmax(230px, 285px);
+      gap: 28px;
+      align-items: start;
+      padding: 30px;
+    }
+    .preview-panel {
+      position: sticky;
+      top: 30px;
+      padding: 22px 0;
+      border-top: 1px solid var(--canvas-line);
+      border-bottom: 1px solid var(--canvas-line);
+    }
+    .preview-kicker {
+      color: var(--forest);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .preview-title {
+      max-width: 260px;
+      margin-top: 9px;
+      font-family: "Noto Serif TC", serif;
+      font-size: 30px;
+      line-height: 1.28;
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+    }
+    .preview-copy {
+      margin-top: 12px;
+      color: var(--canvas-muted);
+      font-size: 14px;
+      text-wrap: pretty;
+    }
+    .preview-section {
+      margin-top: 26px;
+      padding-top: 20px;
+      border-top: 1px solid var(--canvas-line);
+    }
+    .preview-label {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--canvas-muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+    }
+    .theme-button {
+      width: 100%;
+      min-height: 48px;
+      margin-bottom: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--canvas-line);
+      background: transparent;
+      color: var(--canvas-ink);
+      text-align: left;
+      transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+    }
+    .theme-button strong { display: block; font-size: 14px; }
+    .theme-button span { display: block; margin-top: 1px; color: inherit; opacity: 0.66; font-size: 11px; }
+    .theme-button.active { background: var(--forest-dark); border-color: var(--forest-dark); color: white; }
+    .phone-stage { min-height: 914px; display: flex; justify-content: center; align-items: flex-start; }
+    .preview-list { list-style: none; margin-top: 14px; }
+    .preview-list li {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--canvas-line);
+      color: var(--canvas-muted);
+      font-size: 13px;
+    }
+    .preview-list strong { color: var(--canvas-ink); font-weight: 650; }
+    .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 13px; }
+    .swatch { height: 42px; border: 1px solid rgba(30,40,34,0.12); }
+
+    .app-shell {
+      --ui-bg: #f7f5ef;
+      --ui-surface: #fffdf8;
+      --ui-ink: #1e2822;
+      --ui-muted: #667069;
+      --ui-line: #dedbd2;
+      --ui-primary: #315c45;
+      --ui-primary-deep: #173b2b;
+      --ui-soft: #e4ece6;
+      --ui-warning: #a66a24;
+      --ui-warning-soft: #f4e8d5;
+      --ui-risk: #9b3a32;
+      --ui-risk-soft: #f2dfdc;
+      position: relative;
+      min-height: 100%;
+      overflow: hidden;
+      background: var(--ui-bg);
+      color: var(--ui-ink);
+      transition: background 220ms ease, color 220ms ease;
+    }
+    .app-shell.theme-airy {
+      --ui-bg: #f5f6f4;
+      --ui-surface: #ffffff;
+      --ui-ink: #17201b;
+      --ui-muted: #68716c;
+      --ui-line: #e2e6e3;
+      --ui-primary: #37624b;
+      --ui-primary-deep: #244433;
+      --ui-soft: #edf2ee;
+      --ui-warning-soft: #f7efe4;
+    }
+    .app-shell.theme-alert {
+      --ui-bg: #f4f1ea;
+      --ui-surface: #fffdf8;
+      --ui-ink: #231e1b;
+      --ui-muted: #6e6661;
+      --ui-line: #ddd5cb;
+      --ui-primary: #425c4c;
+      --ui-primary-deep: #263d31;
+      --ui-soft: #e8ece8;
+      --ui-warning: #94561f;
+      --ui-warning-soft: #f3dfc5;
+      --ui-risk: #8d2f29;
+      --ui-risk-soft: #efd7d3;
+    }
+    .app-content { padding: 18px 18px 88px; }
+    .app-header { display: flex; align-items: flex-start; justify-content: space-between; }
+    .wordmark {
+      font-family: "Noto Serif TC", serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.08em;
+    }
+    .sync-state { display: flex; align-items: center; gap: 7px; margin-top: 7px; color: var(--ui-muted); font-size: 11px; }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ui-primary); box-shadow: 0 0 0 4px var(--ui-soft); }
+    .profile-button {
+      width: 44px; height: 44px; border: 0; border-radius: 50%;
+      background: var(--ui-primary-deep); color: white; font-weight: 700;
+    }
+    .eyebrow { color: var(--ui-muted); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+    .event-hero {
+      position: relative;
+      margin-top: 18px;
+      min-height: 190px;
+      padding: 18px;
+      overflow: hidden;
+      background: var(--ui-primary-deep);
+      color: white;
+    }
+    .theme-airy .event-hero { background: var(--ui-surface); color: var(--ui-ink); border: 1px solid var(--ui-line); }
+    .theme-alert .event-hero { background: #3d302b; }
+    .event-hero::after {
+      content: "";
+      position: absolute;
+      width: 190px; height: 190px; right: -72px; top: -82px;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 50%;
+      box-shadow: 0 0 0 26px rgba(255,255,255,0.035), 0 0 0 52px rgba(255,255,255,0.02);
+    }
+    .theme-airy .event-hero::after { border-color: var(--ui-line); box-shadow: 0 0 0 26px rgba(49,92,69,0.03), 0 0 0 52px rgba(49,92,69,0.02); }
+    .event-meta { position: relative; z-index: 1; font-size: 11px; opacity: 0.72; }
+    .event-title {
+      position: relative; z-index: 1; max-width: 240px; margin-top: 8px;
+      font-family: "Noto Serif TC", serif; font-size: 27px; line-height: 1.28; letter-spacing: -0.035em;
+    }
+    .hero-bottom { position: absolute; left: 18px; right: 18px; bottom: 16px; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; }
+    .departure-label { font-size: 10px; opacity: 0.68; }
+    .departure-time { margin-top: 2px; font-size: 14px; font-weight: 650; }
+    .progress-orbit {
+      width: 58px; height: 58px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: conic-gradient(#d6b36a 0 74%, rgba(255,255,255,0.16) 74% 100%);
+    }
+    .theme-airy .progress-orbit { background: conic-gradient(var(--ui-primary) 0 74%, var(--ui-line) 74% 100%); }
+    .progress-core { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--ui-primary-deep); color: white; font-size: 12px; font-weight: 700; }
+    .theme-airy .progress-core { background: var(--ui-surface); color: var(--ui-ink); }
+    .section-head { display: flex; justify-content: space-between; align-items: baseline; margin-top: 19px; }
+    .section-title { font-family: "Noto Serif TC", serif; font-size: 18px; }
+    .section-action { color: var(--ui-primary); font-size: 11px; font-weight: 700; }
+    .next-action { margin-top: 9px; padding: 14px 0; border-top: 1px solid var(--ui-line); border-bottom: 1px solid var(--ui-line); display: grid; grid-template-columns: 42px 1fr auto; gap: 11px; align-items: center; }
+    .next-time { font-family: "Noto Serif TC", serif; color: var(--ui-warning); font-size: 18px; font-weight: 700; line-height: 1; }
+    .next-time span { display: block; margin-top: 4px; color: var(--ui-muted); font-family: "Noto Sans TC", sans-serif; font-size: 9px; font-weight: 600; }
+    .next-title { font-size: 13px; font-weight: 700; }
+    .next-copy { margin-top: 2px; color: var(--ui-muted); font-size: 10px; }
+    .next-chevron { color: var(--ui-primary); font-size: 20px; }
+    .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .status-cell { min-height: 80px; padding: 11px; background: var(--ui-surface); border: 1px solid var(--ui-line); }
+    .status-cell.risk { background: var(--ui-risk-soft); border-color: transparent; }
+    .status-number { font-family: "Noto Serif TC", serif; font-size: 23px; line-height: 1; }
+    .status-cell.risk .status-number { color: var(--ui-risk); }
+    .status-name { margin-top: 7px; color: var(--ui-muted); font-size: 10px; }
+    .smart-line { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 11px 12px; background: var(--ui-soft); color: var(--ui-primary-deep); }
+    .smart-title { font-size: 11px; font-weight: 700; }
+    .smart-copy { margin-top: 2px; font-size: 9px; opacity: 0.72; }
+    .smart-count { font-family: "Noto Serif TC", serif; font-size: 20px; font-weight: 700; }
+    .tab-bar {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 72px;
+      display: grid; grid-template-columns: repeat(3, 1fr); align-items: center;
+      padding: 0 18px 8px;
+      background: color-mix(in oklch, var(--ui-bg) 92%, transparent);
+      border-top: 1px solid var(--ui-line);
+      backdrop-filter: blur(18px) saturate(130%);
+    }
+    .tab-item { border: 0; background: transparent; color: var(--ui-muted); font-size: 10px; min-height: 44px; }
+    .tab-item.active { color: var(--ui-primary); font-weight: 700; }
+    .tab-mark { display: block; width: 18px; height: 2px; margin: 0 auto 6px; background: transparent; }
+    .tab-item.active .tab-mark { background: currentColor; }
+
+    @media (max-width: 1050px) {
+      .preview-studio { grid-template-columns: 1fr; justify-items: center; }
+      .preview-panel { position: static; width: min(560px, 100%); }
+      .phone-stage { min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const iosFrameStyles = {
+      wrapper: { display:'inline-block', padding:12, background:'#000', borderRadius:60, boxShadow:'0 0 0 2px #1f2937, 0 20px 60px rgba(0,0,0,0.3)', position:'relative' },
+      screen: { position:'relative', borderRadius:48, overflow:'hidden', background:'#fff' },
+      statusBar: { position:'absolute', top:0, left:0, right:0, height:54, display:'flex', alignItems:'center', justifyContent:'space-between', padding:'0 32px 0 32px', fontSize:16, fontWeight:600, fontFamily:'-apple-system, "SF Pro Text", sans-serif', zIndex:20, pointerEvents:'none' },
+      dynamicIsland: { position:'absolute', top:12, left:'50%', transform:'translateX(-50%)', width:124, height:36, background:'#000', borderRadius:999, zIndex:30 },
+      statusIcons: { display:'flex', alignItems:'center', gap:6 },
+      signalIcon: { display:'flex', alignItems:'flex-end', gap:2, height:12 },
+      signalBar: { width:3, background:'currentColor', borderRadius:1 },
+      batteryIcon: { width:26, height:12, border:'1.5px solid currentColor', borderRadius:3, padding:1, position:'relative', opacity:0.8 },
+      batteryCap: { position:'absolute', top:3, right:-3, width:2, height:6, background:'currentColor', borderRadius:'0 1px 1px 0' },
+      content: { position:'absolute', top:54, left:0, right:0, bottom:34, overflow:'auto' },
+      homeIndicator: { position:'absolute', bottom:10, left:'50%', transform:'translateX(-50%)', width:140, height:5, background:'rgba(0,0,0,0.3)', borderRadius:999, zIndex:10 },
+      homeIndicatorDark: { background:'rgba(255,255,255,0.5)' },
+    };
+
+    function IosFrame({ children, width=393, height=852, time='9:41', battery=86, darkMode=false, showStatusBar=true, showDynamicIsland=true, showHomeIndicator=true }) {
+      const textColor = darkMode ? '#fff' : '#000';
+      return <div style={iosFrameStyles.wrapper}>
+        <div style={{...iosFrameStyles.screen, width, height, background:darkMode ? '#000' : '#fff'}}>
+          {showStatusBar && <div style={{...iosFrameStyles.statusBar, color:textColor}}>
+            <span>{time}</span>
+            <div style={iosFrameStyles.statusIcons}>
+              <div style={iosFrameStyles.signalIcon}>
+                {[4,6,9,11].map((height) => <div key={height} style={{...iosFrameStyles.signalBar, height}} />)}
+              </div>
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" style={{color:textColor}} aria-hidden="true">
+                <path d="M8 11.5a1 1 0 100-2 1 1 0 000 2z" fill="currentColor" />
+                <path d="M3 7.5a7 7 0 0110 0" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+                <path d="M1 4.5a11 11 0 0114 0" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinecap="round" opacity="0.7" />
+              </svg>
+              <div style={iosFrameStyles.batteryIcon}>
+                <div style={{width:`${battery}%`, height:'100%', background:'currentColor', borderRadius:1, opacity:0.9}} />
+                <div style={iosFrameStyles.batteryCap} />
+              </div>
+            </div>
+          </div>}
+          {showDynamicIsland && <div style={iosFrameStyles.dynamicIsland} />}
+          <div style={iosFrameStyles.content}>{children}</div>
+          {showHomeIndicator && <div style={{...iosFrameStyles.homeIndicator, ...(darkMode ? iosFrameStyles.homeIndicatorDark : {})}} />}
+        </div>
+      </div>;
+    }
+
+    const themeOptions = [
+      { id:'forest', name:'森野紙感', note:'主推薦・溫暖而可靠' },
+      { id:'airy', name:'系統清爽', note:'更接近原生 iOS 克制感' },
+      { id:'alert', name:'風險聚焦', note:'提高總檢查與警示存在感' },
+    ];
+
+    function Dashboard({ theme }) {
+      return <div className={`app-shell theme-${theme}`} data-testid="dashboard">
+        <main className="app-content">
+          <header className="app-header">
+            <div>
+              <div className="wordmark">帶齊</div>
+              <div className="sync-state"><span className="sync-dot" />所有變更已同步</div>
+            </div>
+            <button className="profile-button" aria-label="開啟個人設定">林</button>
+          </header>
+
+          <section className="event-hero">
+            <div className="event-meta">進行中的活動・露營</div>
+            <h1 className="event-title">阿里山<br />三天兩夜</h1>
+            <div className="hero-bottom">
+              <div><div className="departure-label">距離出發</div><div className="departure-time">1 天 14 小時</div></div>
+              <div className="progress-orbit" aria-label="整體完成度 74%"><div className="progress-core">74%</div></div>
+            </div>
+          </section>
+
+          <div className="section-head"><h2 className="section-title">下一步</h2><span className="section-action">查看時間軸</span></div>
+          <button className="next-action" data-testid="next-action" style={{width:'100%', background:'transparent', borderLeft:0, borderRight:0}}>
+            <div className="next-time">20:30<span>今天</span></div>
+            <div style={{textAlign:'left'}}><div className="next-title">完成裝載責任確認</div><div className="next-copy">2 件重要物品尚未指定複核者</div></div>
+            <div className="next-chevron">›</div>
+          </button>
+
+          <div className="section-head"><h2 className="section-title">準備狀態</h2><span className="section-action">進入裝載</span></div>
+          <div className="status-grid">
+            <div className="status-cell"><div className="status-number">18</div><div className="status-name">已裝載物品</div></div>
+            <div className="status-cell risk"><div className="status-number">2</div><div className="status-name">等待同行者複核</div></div>
+          </div>
+
+          <div className="smart-line">
+            <div><div className="smart-title">智慧建議待審</div><div className="smart-copy">依降雨與 8°C 夜溫更新</div></div>
+            <div className="smart-count">3</div>
+          </div>
+        </main>
+
+        <nav className="tab-bar" aria-label="主要導覽">
+          <button className="tab-item active"><span className="tab-mark" />活動</button>
+          <button className="tab-item"><span className="tab-mark" />清單</button>
+          <button className="tab-item"><span className="tab-mark" />成員</button>
+        </nav>
+      </div>;
+    }
+
+    function DirectionPreview() {
+      const [theme, setTheme] = useState('forest');
+      const activeName = themeOptions.find((option) => option.id === theme).name;
+      return <div className="preview-studio">
+        <aside className="preview-panel">
+          <div className="preview-kicker">Hi-fi direction preview</div>
+          <h1 className="preview-title">先確認氣質，再展開完整流程</h1>
+          <p className="preview-copy">同一個活動儀表板，切換三種視覺強度。內容與結構不變，只比較品牌溫度、留白和警示存在感。</p>
+          <div className="preview-section">
+            <span className="preview-label">視覺強度</span>
+            {themeOptions.map((option) => <button
+              key={option.id}
+              className={`theme-button ${theme === option.id ? 'active' : ''}`}
+              data-testid={`theme-${option.id}`}
+              aria-pressed={theme === option.id}
+              onClick={() => setTheme(option.id)}
+            ><strong>{option.name}</strong><span>{option.note}</span></button>)}
+          </div>
+          <div className="preview-section">
+            <span className="preview-label">目前顯示</span>
+            <strong data-testid="active-theme">{activeName}</strong>
+          </div>
+        </aside>
+
+        <section className="phone-stage" aria-label="iPhone 高保真預覽">
+          <IosFrame><Dashboard theme={theme} /></IosFrame>
+        </section>
+
+        <aside className="preview-panel">
+          <div className="preview-kicker">Design grammar</div>
+          <ul className="preview-list">
+            <li><strong>標題：</strong>繁中襯線，提供戶外筆記感</li>
+            <li><strong>操作：</strong>無襯線、44px 以上點擊區</li>
+            <li><strong>容器：</strong>減少卡片層級，以分隔線建立節奏</li>
+            <li><strong>狀態：</strong>綠色完成、琥珀待處理、紅色需決策</li>
+            <li><strong>智能：</strong>顯示推斷依據，不假裝自動完成</li>
+          </ul>
+          <div className="preview-section">
+            <span className="preview-label">主色盤</span>
+            <div className="swatches" aria-label="主色盤">
+              <div className="swatch" style={{background:'#315c45'}} title="森林綠" />
+              <div className="swatch" style={{background:'#f7f5ef'}} title="暖紙白" />
+              <div className="swatch" style={{background:'#a66a24'}} title="琥珀" />
+              <div className="swatch" style={{background:'#9b3a32'}} title="風險紅" />
+            </div>
+          </div>
+        </aside>
+      </div>;
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<DirectionPreview />);
+  </script>
+</body>
+</html>

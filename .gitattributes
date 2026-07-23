@@ -1,0 +1,17 @@
+* text=auto
+
+*.swift text eol=lf
+*.mjs text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.plist text eol=lf
+*.entitlements text eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary

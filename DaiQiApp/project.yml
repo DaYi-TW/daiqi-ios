@@ -1,0 +1,64 @@
+name: DaiQi
+
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "26.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: false
+
+targets:
+  DaiQi:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: ../technical-prototypes/FoundationModels
+        group: TechnicalPrototypes/FoundationModels
+      - path: ../technical-prototypes/CloudKit
+        group: TechnicalPrototypes/CloudKit
+    resources:
+      - path: Resources/Assets.xcassets
+    info:
+      path: Resources/Info.plist
+    entitlements:
+      path: Resources/DaiQi.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.DaiQi
+        PRODUCT_NAME: 帶齊
+        PRODUCT_MODULE_NAME: DaiQi
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_CFBundleDisplayName: 帶齊
+        ENABLE_USER_SCRIPT_SANDBOXING: true
+
+  DaiQiTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: DaiQi
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.DaiQiTests
+        GENERATE_INFOPLIST_FILE: true
+
+schemes:
+  DaiQi:
+    build:
+      targets:
+        DaiQi: all
+        DaiQiTests: [test]
+    test:
+      targets:
+        - DaiQiTests

@@ -1,0 +1,39 @@
+# macOS
+.DS_Store
+
+# Xcode user state and build outputs
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xccheckout
+*.xcscmblueprint
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xcresult
+
+# XcodeGen generated project (project.yml is the source of truth)
+DaiQiApp/DaiQi.xcodeproj/
+DaiQiApp/DaiQi.xcworkspace/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.mobileprovision
+
+# Editor and OS noise
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

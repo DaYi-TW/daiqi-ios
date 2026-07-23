@@ -1,0 +1,80 @@
+{
+  "generatedAt": "2026-07-22T07:00:56.797Z",
+  "prototype": "C:\\Users\\Administrator\\Documents\\露營備忘錄APP\\prototype\\帶齊-高保真-iOS-Flow-Demo.html",
+  "checks": [
+    {
+      "name": "待審建議可修改並自行新增",
+      "status": "passed"
+    },
+    {
+      "name": "活動後清單可新增、修改、排序與刪除",
+      "status": "passed"
+    },
+    {
+      "name": "通知權限、鎖定畫面快速操作與問題改派",
+      "status": "passed"
+    },
+    {
+      "name": "稍後提醒、提醒設定與領隊逾時升級",
+      "status": "passed"
+    },
+    {
+      "name": "領隊指派與成員自行認領",
+      "status": "passed"
+    },
+    {
+      "name": "禁止自我複核並完成他人物品確認",
+      "status": "passed"
+    },
+    {
+      "name": "複核數量不符時退回負責人",
+      "status": "passed"
+    },
+    {
+      "name": "建立活動、審核建議與分享成功",
+      "status": "passed"
+    },
+    {
+      "name": "裝載重要物品與離線等待同步",
+      "status": "passed"
+    },
+    {
+      "name": "出發前總檢查與三種領隊決策",
+      "status": "passed"
+    },
+    {
+      "name": "Foundation Models 不可用時切換固定規則",
+      "status": "passed"
+    },
+    {
+      "name": "通知未授權狀態可見",
+      "status": "passed"
+    },
+    {
+      "name": "CloudKit 分享失敗時保留個人模式",
+      "status": "passed"
+    },
+    {
+      "name": "旅後回顧只套用使用者確認的範本調整",
+      "status": "passed"
+    },
+    {
+      "name": "歷史活動可查看回顧依據並建立活動副本",
+      "status": "passed"
+    },
+    {
+      "name": "Apple 帳號資料可編輯並恢復 App Store 購買",
+      "status": "passed"
+    },
+    {
+      "name": "隱私偏好、歷史刪除與資料匯出由使用者控制",
+      "status": "passed"
+    },
+    {
+      "name": "刪除帳號需要確認文字與 Apple 重新驗證",
+      "status": "passed"
+    }
+  ],
+  "consoleErrors": [],
+  "passed": true
+}

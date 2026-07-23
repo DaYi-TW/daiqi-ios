@@ -1,0 +1,24 @@
+{
+  "generatedAt": "2026-07-22T07:00:32.010Z",
+  "prototype": "C:\\Users\\Administrator\\Documents\\露營備忘錄APP\\prototype\\帶齊-高保真-方向預覽.html",
+  "checks": [
+    {
+      "name": "切換森野紙感",
+      "status": "passed"
+    },
+    {
+      "name": "切換系統清爽",
+      "status": "passed"
+    },
+    {
+      "name": "切換風險聚焦",
+      "status": "passed"
+    },
+    {
+      "name": "代表性主要動作可點擊",
+      "status": "passed"
+    }
+  ],
+  "consoleErrors": [],
+  "passed": true
+}

@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-07-22T07:00:22.748Z",
+  "prototype": "C:\\Users\\Administrator\\Documents\\露營備忘錄APP\\prototype\\帶齊-低保真-Wireframe.html",
+  "checks": [
+    {
+      "name": "建立活動主路徑",
+      "status": "passed"
+    },
+    {
+      "name": "裝載模式與重要物品交接",
+      "status": "passed"
+    },
+    {
+      "name": "出發前總檢查與領隊決策",
+      "status": "passed"
+    }
+  ],
+  "consoleErrors": [],
+  "passed": true
+}
